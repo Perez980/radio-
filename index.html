@@ -5,58 +5,158 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mi Radio</title>
 <style>
-body{background:#111;color:#fff;font-family:Arial;text-align:center;margin:0;padding:10px}
-h1{color:#ffcc00}
-audio{width:100%;margin:10px 0}
-.estacion{background:#222;margin:10px;padding:15px;border-radius:12px;text-align:left}
-.estacion b{font-size:18px}
-button{background:#ffcc00;border:none;padding:10px 15px;border-radius:8px;font-weight:bold;width:100%;margin-top:8px;font-size:16px}
-button:active{background:#fff}
+*{box-sizing:border-box}
+body{background:#0b0b10;color:#fff;font-family:Arial;margin:0;padding:0;padding-bottom:190px}
+.top{background:#6a5cff;padding:12px 12px 0 12px;position:sticky;top:0;z-index:10}
+.top h1{text-align:center;margin:5px 0 12px 0;font-size:28px}
+.search{width:100%;padding:14px;border-radius:16px;border:none;font-size:18px;outline:none;margin-bottom:12px}
+.lista{padding:12px}
+.card{background:#1e1e2e;margin:10px 0;padding:14px;border-radius:16px;display:flex;justify-content:space-between;align-items:center}
+.card b{font-size:19px;display:block}
+.card span{color:#aaa;font-size:14px}
+.play{background:#ff2d55;color:#fff;border:none;padding:11px 18px;border-radius:30px;font-size:17px;font-weight:bold}
+.player{position:fixed;bottom:0;left:0;right:0;background:#111;padding:10px;text-align:center;border-top:2px solid #333}
+.player p{margin:5px 0;font-weight:bold;font-size:18px}
+audio{width:100%}
+.timer-box{margin-top:8px}
+.timer-box small{color:#aaa;font-size:14px}
+.timer-btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.timer-btns button{background:#333;color:#fff;border:none;padding:9px 12px;border-radius:20px;font-size:14px;font-weight:bold}
+.timer-btns button.activo{background:#ffcc00;color:#000}
+#tiempoRestante{color:#ffcc00;font-weight:bold}
 </style>
 </head>
 <body>
-<h1>📻 MI RADIO</h1>
-<audio id="player" controls></audio>
-<div id="lista"></div>
+<div class="top">
+<h1>📻 Mi Radio</h1>
+<input class="search" id="buscar" placeholder="Buscar estación..." oninput="filtrar()">
+</div>
+
+<div class="lista" id="lista"></div>
+
+<div class="player">
+<p id="sonando">Elige una estación</p>
+<audio id="player" controls playsinline></audio>
+<div class="timer-box">
+<small>⏰ Temporizador para dormir: <span id="tiempoRestante">Apagado</span></small>
+<div class="timer-btns">
+<button onclick="ponerTimer(5,this)">5 min</button>
+<button onclick="ponerTimer(15,this)">15 min</button>
+<button onclick="ponerTimer(30,this)">30 min</button>
+<button onclick="ponerTimer(60,this)">60 min</button>
+<button onclick="quitarTimer()">❌ Apagar</button>
+</div>
+</div>
+</div>
 
 <script>
 const estaciones = [
-{name:"La huasteca 90.5", url:"https://stream.zeno.fm/l7kg7tzzq44vv"},
-{name:"La poderosa 93.1FM", url:"https://stream.zeno.fm/qwmf9kf0fkhvv"},
-{name:"La ke buena", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/KEBUENAAAC.aac"},
-{name:"VIEJITAS PERO BONITAS", url:"https://stream.zeno.fm/t4pj1qaktrwtv"},
-{name:"LA MEJOR DE MONTERREY 92.5 FM", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/XHSROFM_SC"},
-{name:"LA CONSENTIDA DE SAN LUIS", url:"https://radios.blumhost.es/8136/;"},
-{name:"BALADAS Y RECUERDOS", url:"https://stream-165.zeno.fm/g7vk70rqr68uv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJnN3ZrNzBycXI2OHV2IiwiaG9zdCI6InN0cmVhbS0xNjUuemVuby5mbSIsInJ0dGwiOjUsImp0aSI6IkRjREZrSkpzUmZHMGVuUGxaRzRxQUEiLCJpYXQiOjE3NTk3NjYwNzEsImV4cCI6MTc1OTc2NjEzMX0.pAurlXoSheL8O5TAQ3"},
-{name:"CORRIDOS TUMBADOS AL 100", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR46_S01AAC.aac"},
-{name:"HISTORIAS Y CORRIDOS", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR06_s01AAC.aac"},
-{name:"PARA BAILAR BANDA Y GRUPERAS", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR08_s01AAC.aac"},
-{name:"ROMÁNTICA PUEBLA 92.9 FM", url:"https://stream.zeno.fm/q5f7ne3sb18uv"},
-{name:"VIDA ROMÁNTICA POZA RICA 100.9 FM", url:"https://stream-281.surfernetwork.com/ub9sy68zfkhvv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJ1YjlzeTY4emZraHZ2IiwiaG9zdCI6InN0cmVhbS0yODEuc3VyZmVybmV0d29yay5jb20iLCJydHRsIjo1LCJqdGkiOiJzYTRRTUt0cVFLVzA1c2cyaFI1TVF3IiwiaWF0IjoxNzk0NzkxMzExLCJleHAiOjE3OTQ3OTEzNzF9.uoNxchtzxi_4ZW529BzeXZW-wqnqaLngiNQC8aWJAYM"},
-{name:"TROPICAL CALIENTE 102.1 FM", url:"https://sonic.sistemahost.es/8038/stream"},
-{name:"La ranchera", url:"https://live.zuperdns.net/9730/stream/;stream.mp3"},
-{name:"EXA FM TAMPICO 95.3 FM", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/XHOXAAC.aac"},
-{name:"CUMBIA TOTAL", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR40_S01AAC.aac"},
-{name:"VIVA MARIACHI", url:"https://stream-144.zeno.fm/gs4xg5s0csmtv?zs=DiHqEIidR0ejJ3Bwp-pUKA"},
-{name:"RADIO FÓRMULA VERACRUZ 891FM", url:"https://stream.radiojar.com/u9zvqwen3p8uv"},
-{name:"Los 40 principales México", url:"https://cast4.my-control-panel.com/proxy/televis1/comadrecarmen"},
-{name:"Rok en español", url:"https://18193.live.streamtheworld.com:443/ACIR20_S01AAC.aac"},
-{name:"Universal ciudad de México", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/XERED_AMAAC.aac"},
-{name:"90s Danse by mix", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR11_s01AAC.aac"},
-{name:"Amor solo pop", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR03_s01AAC.aac"},
-{name:"Fiesta mexicana Guadalajara Jalisco", url:"https://stream.promomedios.com:8002/stream"},
-{name:"Piano landscapes", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR23_s01AAC.aac"},
-{name:"Los 80 90 éxitos", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR29_S01AAC.aac"}
+{name:"La Huasteca 90.5", cat:"Huasteca", url:"https://stream.zeno.fm/l7kg7tzzq44vv"},
+{name:"La Poderosa 93.1 FM", cat:"Grupera", url:"https://stream.zeno.fm/qwmf9kf0fkhvv"},
+{name:"La Ke Buena", cat:"Grupera", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/KEBUENAAAC.aac"},
+{name:"VIEJITAS PERO BONITAS", cat:"Viejitas", url:"https://stream.zeno.fm/t4pj1qaktrwtv"},
+{name:"LA MEJOR DE MONTERREY 92.5 FM", cat:"Grupera", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/XHSROFM_SC"},
+{name:"LA CONSENTIDA DE SAN LUIS", cat:"Grupera", url:"https://radios.blumhost.es/8136/;"},
+{name:"BALADAS Y RECUERDOS", cat:"Baladas", url:"https://stream-165.zeno.fm/g7vk70rqr68uv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJnN3ZrNzBycXI2OHV2IiwiaG9zdCI6InN0cmVhbS0xNjUuemVuby5mbSIsInJ0dGwiOjUsImp0aSI6IkRjREZrSkpzUmZHMGVuUGxaRzRxQUEiLCJpYXQiOjE3NTk3NjYwNzEsImV4cCI6MTc1OTc2NjEzMX0.pAurlXoSheL8O5TAQ3"},
+{name:"CORRIDOS TUMBADOS AL 100", cat:"Corridos", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR46_S01AAC.aac"},
+{name:"HISTORIAS Y CORRIDOS", cat:"Corridos", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR06_s01AAC.aac"},
+{name:"PARA BAILAR BANDA Y GRUPERAS", cat:"Banda", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR08_s01AAC.aac"},
+{name:"ROMÁNTICA PUEBLA 92.9 FM", cat:"Romántica", url:"https://stream.zeno.fm/q5f7ne3sb18uv"},
+{name:"VIDA ROMÁNTICA POZA RICA 100.9 FM", cat:"Romántica", url:"https://stream-281.surfernetwork.com/ub9sy68zfkhvv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJ1YjlzeTY4emZraHZ2IiwiaG9zdCI6InN0cmVhbS0yODEuc3VyZmVybmV0d29yay5jb20iLCJydHRsIjo1LCJqdGkiOiJzYTRRTUt0cVFLVzA1c2cyaFI1TVF3IiwiaWF0IjoxNzk0NzkxMzExLCJleHAiOjE3OTQ3OTEzNzF9.uoNxchtzxi_4ZW529BzeXZW-wqnqaLngiNQC8aWJAYM"},
+{name:"TROPICAL CALIENTE 102.1 FM", cat:"Tropical", url:"https://sonic.sistemahost.es/8038/stream"},
+{name:"La ranchera", cat:"Ranchera", url:"https://live.zuperdns.net/9730/stream/;stream.mp3"},
+{name:"EXA FM TAMPICO 95.3 FM", cat:"Pop", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/XHOXAAC.aac"},
+{name:"CUMBIA TOTAL", cat:"Cumbia", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR40_S01AAC.aac"},
+{name:"VIVA MARIACHI", cat:"Mariachi", url:"https://stream-144.zeno.fm/gs4xg5s0csmtv?zs=DiHqEIidR0ejJ3Bwp-pUKA"},
+{name:"RADIO FÓRMULA VERACRUZ 891FM", cat:"Noticias", url:"https://stream.radiojar.com/u9zvqwen3p8uv"},
+{name:"Los 40 principales México", cat:"Pop", url:"https://cast4.my-control-panel.com/proxy/televis1/comadrecarmen"},
+{name:"Rok en español", cat:"Rock", url:"https://18193.live.streamtheworld.com:443/ACIR20_S01AAC.aac"},
+{name:"Universal ciudad de México", cat:"Oldies", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/XERED_AMAAC.aac"},
+{name:"90s Danse by mix", cat:"Dance", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR11_s01AAC.aac"},
+{name:"Amor solo pop", cat:"Pop", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR03_s01AAC.aac"},
+{name:"Fiesta mexicana Guadalajara Jalisco", cat:"Grupera", url:"https://stream.promomedios.com:8002/stream"},
+{name:"Piano landscapes", cat:"Relax", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR23_s01AAC.aac"},
+{name:"Los 80 90 éxitos", cat:"Oldies", url:"https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR29_S01AAC.aac"}
 ];
-const lista = document.getElementById('lista');
-const player = document.getElementById('player');
-estaciones.forEach(e=>{
-  const d=document.createElement('div');
-  d.className='estacion';
-  d.innerHTML='<b>'+e.name+'</b><br><button>▶ ESCUCHAR</button>';
-  d.querySelector('button').onclick=()=>{player.src=e.url;player.play();window.scrollTo(0,0);};
-  lista.appendChild(d);
-});
+const lista=document.getElementById('lista');
+const player=document.getElementById('player');
+const sonando=document.getElementById('sonando');
+let indiceActual=0;
+
+function ponerEnPantallaBloqueo(estacion){
+  if('mediaSession' in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: estacion.name,
+      artist: 'Mi Radio',
+      album: 'En Vivo',
+      artwork: [{src:'https://cdn-icons-png.flaticon.com/512/120/120552.png', sizes:'512x512', type:'image/png'}]
+    });
+    navigator.mediaSession.setActionHandler('play', ()=>{player.play();});
+    navigator.mediaSession.setActionHandler('pause', ()=>{player.pause();});
+    navigator.mediaSession.setActionHandler('nexttrack', ()=>{siguiente();});
+    navigator.mediaSession.setActionHandler('previoustrack', ()=>{anterior();});
+    navigator.mediaSession.setActionHandler('stop', ()=>{player.pause();});
+  }
+}
+function tocar(i){
+  indiceActual=i;
+  const e=estaciones[i];
+  player.src=e.url;
+  player.play();
+  sonando.textContent="Sonando: "+e.name;
+  ponerEnPantallaBloqueo(e);
+}
+function siguiente(){
+  indiceActual=(indiceActual+1)%estaciones.length;
+  tocar(indiceActual);
+}
+function anterior(){
+  indiceActual=(indiceActual-1+estaciones.length)%estaciones.length;
+  tocar(indiceActual);
+}
+function mostrar(filtro=""){
+  lista.innerHTML="";
+  estaciones.forEach((e,i)=>{
+    if(!e.name.toLowerCase().includes(filtro.toLowerCase())) return;
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML='<div><b>'+e.name+'</b><span>'+e.cat+'</span></div><button class="play">▶ Play</button>';
+    d.querySelector('button').onclick=()=>tocar(i);
+    lista.appendChild(d);
+  });
+}
+function filtrar(){mostrar(document.getElementById('buscar').value);}
+mostrar();
+
+let intervaloId=null;
+let segundosRestantes=0;
+function ponerTimer(minutos, boton){
+  if(intervaloId) clearInterval(intervaloId);
+  document.querySelectorAll('.timer-btns button').forEach(b=>b.classList.remove('activo'));
+  if(boton) boton.classList.add('activo');
+  segundosRestantes=minutos*60;
+  actualizarTextoTimer();
+  intervaloId=setInterval(()=>{
+    segundosRestantes--;
+    actualizarTextoTimer();
+    if(segundosRestantes<=0){
+      player.pause();
+      quitarTimer();
+      sonando.textContent="😴 Se apagó por temporizador";
+    }
+  },1000);
+}
+function actualizarTextoTimer(){
+  const m=Math.floor(segundosRestantes/60);
+  const s=segundosRestantes%60;
+  document.getElementById('tiempoRestante').textContent="Se apaga en "+m+":"+(s<10?"0"+s:s);
+}
+function quitarTimer(){
+  if(intervaloId) clearInterval(intervaloId);
+  intervaloId=null;
+  document.querySelectorAll('.timer-btns button').forEach(b=>b.classList.remove('activo'));
+  document.getElementById('tiempoRestante').textContent="Apagado";
+}
 </script>
 </body>
 </html>
