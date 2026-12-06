@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Radio - Pérez980</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f0f1a;color:white;text-align:center;padding:15px;padding-bottom:120px}
+h1{font-size:30px;color:#ff2d55;margin-top:10px}
+p{color:#aaa;margin:5px 0 15px}
+#buscador{width:100%;max-width:420px;padding:13px;border-radius:12px;border:0;font-size:16px;margin:10px 0;background:#1c1c2e;color:white}
+.player{position:fixed;bottom:0;left:0;right:0;background:#1c1c2e;padding:12px;border-top:2px solid #ff2d55}
+.player h2{font-size:16px;margin-bottom:8px}
+audio{width:100%}
+.lista{max-width:420px;margin:0 auto;text-align:left}
+button{background:#1c1c2e;color:white;border:0;padding:14px;border-radius:14px;margin:5px 0;width:100%;font-size:16px;text-align:left;display:flex;align-items:center;gap:10px}
+button b{font-size:20px}
+button.activo{background:#ff2d55}
+</style>
+</head>
+<body>
+<h1>📻 MI RADIO</h1>
+<p>Radio de Pérez980</p>
+<input id="buscador" placeholder="🔍 Buscar estación..." oninput="buscar()">
+<div class="lista" id="lista"></div>
+<div class="player">
+<h2 id="nombre">Elige una estación 👆</h2>
+<audio id="radio" controls></audio>
+</div>
+<script>
+let estaciones=[
+["La Huasteca 90.5","https://stream.zeno.fm/l7kg7tzzq44vv"],
+["La Poderosa 93.1 FM","https://stream.zeno.fm/qwmf9kf0fkhvv"],
+["La Ke Buena","https://playerservices.streamtheworld.com/api/livestream-redirect/KEBUENAAAC.aac"],
+["La Lupe 100.9 FM","http://mdstrm.com/audio/672cf91376b5a6eeae594b58/icecast.audio"],
+["La Lupe 105.3 FM","https://mdstrm.com/audio/6737993c9422ca09f9b9ea70/icecast.audio"],
+["Viejitas Pero Bonitas","https://stream.zeno.fm/t4pj1qaktrwtv"],
+["Cumbias Inmortales","http://stream-164.zeno.fm/a1r491n45qzuv?zs=-u5Rn38LQn6YWSNdfvxVYg"],
+["La Comadre 107.1 FM","https://mdstrm.com/audio/6737c1d31f0ca80ddd994f5e/icecast.audio"],
+["La Mejor de Monterrey 92.5 FM","https://playerservices.streamtheworld.com/api/livestream-redirect/XHSROFM_SC"],
+["La Consentida de San Luis","https://radios.blumhost.es/8136/;"],
+["Baladas y Recuerdos","https://stream-165.zeno.fm/g7vk70rqr68uv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJnN3ZrNzBycXI2OHV2IiwiaG9zdCI6InN0cmVhbS0xNjUuemVuby5mbSIsInJ0dGwiOjUsImp0aSI6IkRjREZrSkpzUmZHMGVuUGxaRzRxQUEiLCJpYXQiOjE3NTk3NjYwNzEsImV4cCI6MTc1OTc2NjEzMX0.pAurlXoSheL8O5TAQ3"],
+["Corridos Tumbados al 100","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR46_S01AAC.aac"],
+["Historias y Corridos","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR06_s01AAC.aac"],
+["Para Bailar Banda y Gruperas","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR08_s01AAC.aac"],
+["Romántica Puebla 92.9 FM","https://stream.zeno.fm/q5f7ne3sb18uv"],
+["Vida Romántica Poza Rica 100.9 FM","https://stream-281.surfernetwork.com/ub9sy68zfkhvv?zt=eyJhbGciOiJIUzI1NiJ9.eyJzdHJlYW0iOiJ1YjlzeTY4emZraHZ2IiwiaG9zdCI6InN0cmVhbS0yODEuc3VyZmVybmV0d29yay5jb20iLCJydHRsIjo1LCJqdGkiOiJzYTRRTUt0cVFLVzA1c2cyaFI1TVF3IiwiaWF0IjoxNzk0NzkxMzExLCJleHAiOjE3OTQ3OTEzNzF9.uoNxchtzxi_4ZW529BzeXZW-wqnqaLngiNQC8aWJAYM"],
+["Tropical Caliente 102.1 FM","https://sonic.sistemahost.es/8038/stream"],
+["La Ranchera","https://live.zuperdns.net/9730/stream/;stream.mp3"],
+["Exa FM Tampico 95.3 FM","https://playerservices.streamtheworld.com/api/livestream-redirect/XHOXAAC.aac"],
+["Cumbia Total","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR40_S01AAC.aac"],
+["Viva Mariachi","https://stream-144.zeno.fm/gs4xg5s0csmtv?zs=DiHqEIidR0ejJ3Bwp-pUKA"],
+["Radio Fórmula Veracruz 89.1 FM","https://stream.radiojar.com/u9zvqwen3p8uv"],
+["Los 40 Principales México","https://cast4.my-control-panel.com/proxy/televis1/comadrecarmen"],
+["Rock en Español","https://18193.live.streamtheworld.com:443/ACIR20_S01AAC.aac"],
+["Universal Ciudad de México","https://playerservices.streamtheworld.com/api/livestream-redirect/XERED_AMAAC.aac"],
+["Oldies Internet Radio","http://162.244.81.98:8140/listen"],
+["W Radio","http://17793.live.streamtheworld.com:3690/W_RADIOAAC_SC"],
+["90s Dance by Mix","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR11_s01AAC.aac"],
+["Amor Solo Pop","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR03_s01AAC.aac"],
+["Fiesta Mexicana Guadalajara","https://stream.promomedios.com:8002/stream"],
+["Piano Landscapes","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR23_s01AAC.aac"],
+["Los 80 90 Éxitos","https://playerservices.streamtheworld.com/api/livestream-redirect/ACIR29_S01AAC.aac"],
+["Oreja Oaxaca","https://stream.zeno.fm/5yaxrwzln6ouv"]
+];
+function mostrar(filtro=""){
+let lista=document.getElementById('lista');lista.innerHTML="";
+estaciones.forEach(e=>{
+if(e[0].toLowerCase().includes(filtro.toLowerCase())){
+let b=document.createElement('button');
+b.innerHTML="<b>▶</b> "+e[0];
+b.onclick=()=>play(e[0],e[1],b);
+lista.appendChild(b);
+}
+});
+}
+function buscar(){mostrar(document.getElementById('buscador').value)}
+function play(nombre,url,btn){
+let a=document.getElementById('radio');
+a.src=url;a.play();
+document.getElementById('nombre').innerText="Sonando: "+nombre;
+document.querySelectorAll('button').forEach(x=>x.classList.remove('activo'));
+if(btn)btn.classList.add('activo');
+}
+mostrar();
+</script>
+</body>
+</html>
